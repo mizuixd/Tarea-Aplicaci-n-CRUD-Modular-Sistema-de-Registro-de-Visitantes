@@ -1,0 +1,113 @@
+# visitas_app/modelos/visitante.py
+
+class Visitante:
+    def __init__(self, cedula: str, nombre: str, motivo: str):
+        self.cedula = cedula
+        self.nombre = nombre
+        self.motivo = motivo
+
+
+# visitas_app/servicios/visita_servicio.py
+from modelos.visitante import Visitante
+
+class VisitaServicio:
+    def __init__(self):
+        self._visitantes = []
+
+    def agregar_visitante(self, cedula, nombre, motivo):
+        if not cedula or not nombre or not motivo:
+            return False
+        visitante = Visitante(cedula, nombre, motivo)
+        self._visitantes.append(visitante)
+        return True
+
+    def obtener_visitantes(self):
+        return self._visitantes
+
+    def eliminar_visitante(self, cedula):
+        for v in self._visitantes:
+            if v.cedula == cedula:
+                self._visitantes.remove(v)
+                return True
+        return False
+
+    def limpiar_lista(self):
+        self._visitantes.clear()
+
+
+# visitas_app/ui/app_tkinter.py
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+class AppTkinter:
+    def __init__(self, root, servicio):
+        self.servicio = servicio
+        self.root = root
+        self.root.title("Sistema de Registro de Visitantes")
+
+        # --- Formulario ---
+        frame_form = tk.Frame(root)
+        frame_form.pack(pady=10)
+
+        tk.Label(frame_form, text="Cédula:").grid(row=0, column=0)
+        self.entry_cedula = tk.Entry(frame_form)
+        self.entry_cedula.grid(row=0, column=1)
+
+        tk.Label(frame_form, text="Nombre:").grid(row=1, column=0)
+        self.entry_nombre = tk.Entry(frame_form)
+        self.entry_nombre.grid(row=1, column=1)
+
+        tk.Label(frame_form, text="Motivo:").grid(row=2, column=0)
+        self.entry_motivo = tk.Entry(frame_form)
+        self.entry_motivo.grid(row=2, column=1)
+
+        # --- Botones ---
+        frame_buttons = tk.Frame(root)
+        frame_buttons.pack(pady=10)
+
+        tk.Button(frame_buttons, text="Registrar", command=self.registrar).grid(row=0, column=0, padx=5)
+        tk.Button(frame_buttons, text="Eliminar", command=self.eliminar).grid(row=0, column=1, padx=5)
+        tk.Button(frame_buttons, text="Limpiar Campos", command=self.limpiar_campos).grid(row=0, column=2, padx=5)
+
+        # --- Tabla ---
+        self.tree = ttk.Treeview(root, columns=("cedula", "nombre", "motivo"), show="headings")
+        self.tree.heading("cedula", text="Cédula")
+        self.tree.heading("nombre", text="Nombre")
+        self.tree.heading("motivo", text="Motivo")
+        self.tree.pack(pady=10)
+
+    def registrar(self):
+        cedula = self.entry_cedula.get()
+        nombre = self.entry_nombre.get()
+        motivo = self.entry_motivo.get()
+
+        if self.servicio.agregar_visitante(cedula, nombre, motivo):
+            messagebox.showinfo("Éxito", "Visitante registrado correctamente")
+            self.actualizar_tabla()
+            self.limpiar_campos()
+        else:
+            messagebox.showwarning("Error", "Todos los campos son obligatorios")
+
+    def eliminar(self):
+        seleccionado = self.tree.selection()
+        if seleccionado:
+            cedula = self.tree.item(seleccionado)["values"][0]
+            if self.servicio.eliminar_visitante(cedula):
+                messagebox.showinfo("Éxito", "Visitante eliminado")
+                self.actualizar_tabla()
+        else:
+            messagebox.showwarning("Error", "Seleccione un registro para eliminar")
+
+    def limpiar_campos(self):
+        self.entry_cedula.delete(0, tk.END)
+        self.entry_nombre.delete(0, tk.END)
+        self.entry_motivo.delete(0, tk.END)
+
+    def actualizar_tabla(self):
+        for row in self.tree.get_children():
+            self.tree.delete(row)
+        for v in self.servicio.obtener_visitantes():
+            self.tree.insert("", tk.END, values=(v.cedula, v.nombre, v.motivo))
+
+
+
